@@ -18,9 +18,8 @@ export async function GET(_request: Request, ctx: RouteContext<"/media/[file]">)
       headers: {
         "Content-Type": "image/webp",
         "Content-Length": String(info.size),
-        // Each upload gets a new name, so a file never changes. Private: the site is
-        // members-only, so shared caches must not keep a copy.
-        "Cache-Control": "private, max-age=31536000, immutable",
+        // Each upload gets a new name, so a file never changes.
+        "Cache-Control": "public, max-age=31536000, immutable",
         "X-Content-Type-Options": "nosniff",
       },
     });

@@ -7,9 +7,9 @@
 //   OIDC_CLIENT_ID
 //   OIDC_CLIENT_SECRET
 // Optional:
-//   OIDC_EDITOR_GROUP   provider group whose members may edit (default abba-maan-gaye)
-//   OIDC_READER_GROUP   if set, only its members (and editors) may read; unset,
-//                       anyone the provider signs in may read
+//   OIDC_EDITOR_GROUP   provider group whose members may edit (default abba-maan-gaye).
+//                       Nobody else may sign in: the site itself is public, so
+//                       signing in is only for editing.
 //   PASSWORD_LOGIN      "true" keeps the password form working alongside OIDC
 import * as client from "openid-client";
 
@@ -52,14 +52,11 @@ export function oidcConfig(): Promise<client.Configuration> {
   return configPromise;
 }
 
-/** "editor", "reader", or null when the provider's groups grant nothing here. */
-export function roleFromGroups(groups: unknown): "editor" | "reader" | null {
+/** "editor" for members of the editor group, otherwise null (not allowed in). */
+export function roleFromGroups(groups: unknown): "editor" | null {
   const list = Array.isArray(groups) ? groups.filter((g): g is string => typeof g === "string") : [];
   const editorGroup = process.env.OIDC_EDITOR_GROUP || "abba-maan-gaye";
-  const readerGroup = process.env.OIDC_READER_GROUP || "";
-  if (list.includes(editorGroup)) return "editor";
-  if (!readerGroup || list.includes(readerGroup)) return "reader";
-  return null;
+  return list.includes(editorGroup) ? "editor" : null;
 }
 
 export { client };

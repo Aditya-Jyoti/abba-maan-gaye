@@ -11,7 +11,7 @@ import { SESSION_COOKIE, SESSION_DAYS } from "./constants";
 /** The signed-in editor, as exposed to pages. */
 export type Viewer = { id: string; name: string; email: string };
 
-/** Anyone signed in, editor or reader. */
+/** Whoever is signed in, with their role. */
 export type Member = Viewer & { role: string };
 
 export const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
@@ -95,14 +95,14 @@ async function lookupMember(): Promise<Member | null> {
   return memberForToken((await cookies()).get(SESSION_COOKIE)?.value);
 }
 
-/** Only editors count as a "viewer" in the editing sense: readers get null. */
+/** The signed-in editor; any other role gets null. */
 async function lookupViewer(): Promise<Viewer | null> {
   const member = await lookupMember();
   if (!member || member.role !== "editor") return null;
   return { id: member.id, name: member.name, email: member.email };
 }
 
-/** Anyone signed in for this request, editor or reader. */
+/** Whoever is signed in for this request, with their role. */
 export const getMember = cache(async (): Promise<Member | null> => {
   await connection();
   return lookupMember();

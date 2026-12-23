@@ -26,18 +26,21 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
           <path d="M-28,0 L0,-5 L28,0 L0,5 Z" fill="#e9cf9a" stroke="#3d2c22" strokeWidth=".9" />
           <circle r="3.2" fill="#fffaf0" stroke="#3d2c22" strokeWidth=".9" />
         </svg>
-        <h1 className={styles.title}>Sign in</h1>
-        <p className={styles.lede}>{site.name} is private. Sign in to read it.</p>
+        <h1 className={styles.title}>Editor login</h1>
+        <p className={styles.lede}>For the people who write {site.name}.</p>
         <Suspense>
           <Form searchParams={searchParams} />
         </Suspense>
+        <Link href="/" className={styles.back}>
+          Back to the map
+        </Link>
       </div>
     </main>
   );
 }
 
 const ERRORS: Record<string, string> = {
-  denied: "That account isn't allowed in here. Ask Aditya for access.",
+  denied: "That account can't edit this site. Ask Aditya to add you to the editors.",
   expired: "The sign-in took too long or was started elsewhere. Try again.",
   failed: "The sign-in didn't go through. Try again.",
   provider: "The sign-in service isn't answering right now. Try again in a bit.",
@@ -49,24 +52,8 @@ async function Form({ searchParams }: { searchParams: PageProps<"/login">["searc
   const params = await searchParams;
   const next = safeNext(params.next);
   const error = typeof params.error === "string" ? ERRORS[params.error] : undefined;
-  const member = await getMember();
-  const wantsEditing = /\/edit\/?$/.test(next);
-
-  if (member && (member.role === "editor" || !wantsEditing)) redirect(next);
-
-  if (member) {
-    // Signed in, but a reader asking for an edit page.
-    return (
-      <>
-        <p className={styles.error} role="alert">
-          You&rsquo;re signed in as {member.name}, but editing is only for the editors group.
-        </p>
-        <Link href={next.replace(/\/edit\/?$/, "") || "/"} className={styles.back}>
-          Back to reading
-        </Link>
-      </>
-    );
-  }
+  // Only editors ever get a session, so anyone signed in can go straight on.
+  if (await getMember()) redirect(next);
 
   return (
     <>

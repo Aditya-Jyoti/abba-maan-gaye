@@ -60,13 +60,12 @@ Resetting a password also signs that editor out everywhere. Editors log in at `/
 
 Login cookies are marked `Secure` when your HTTPS proxy sends `X-Forwarded-Proto: https`. Set `COOKIE_SECURE=true` in `.env` to force it.
 
-### Members only, with Pocket ID
+### Editor sign-in with Pocket ID
 
-The whole site is private: every page and photo needs a signed-in member, checked against the database on each request. With `APP_URL`, `OIDC_ISSUER`, `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET` set (see `.env.example`), people sign in through the OIDC provider:
+The site is public; only editing needs a sign-in. With `APP_URL`, `OIDC_ISSUER`, `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET` set (see `.env.example`), editors sign in through the OIDC provider:
 
-- members of `OIDC_EDITOR_GROUP` (default `abba-maan-gaye`) can edit,
-- anyone else the provider signs in can read, or only `OIDC_READER_GROUP` when that is set,
-- roles are re-read from the provider's groups at every sign-in, so removing someone from a group takes effect when their session ends (7 days at most).
+- only members of `OIDC_EDITOR_GROUP` (default `abba-maan-gaye`) can sign in, and they can edit; anyone else is turned away,
+- membership is re-read from the provider at every sign-in, so removing someone from the group takes effect when their session ends (7 days at most).
 
 Password login turns off once OIDC is configured; `PASSWORD_LOGIN=true` keeps it. Register the client with callback `<APP_URL>/auth/callback` and PKCE enabled.
 
