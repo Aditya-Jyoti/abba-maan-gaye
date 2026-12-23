@@ -145,8 +145,15 @@ export const users = pgTable("users", {
   // Stored lowercased.
   email: text("email").notNull().unique(),
   name: text("name").notNull(),
-  // scrypt hash, see src/lib/auth/password.mjs.
-  passwordHash: text("password_hash").notNull(),
+  // scrypt hash, see src/lib/auth/password.mjs. Null for accounts that only
+  // ever sign in through OIDC.
+  passwordHash: text("password_hash"),
+  // The OIDC provider's stable id for this person, set on first OIDC sign-in.
+  oidcSubject: text("oidc_subject").unique(),
+  // "editor" may change content; "reader" may only read. Accounts made with
+  // scripts/create-user.mjs are editors. OIDC sign-ins take theirs from the
+  // provider's groups every time.
+  role: text("role").notNull().default("editor"),
   ...timestamps,
 });
 

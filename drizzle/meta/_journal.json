@@ -22,6 +22,13 @@
       "when": 1795198475840,
       "tag": "0002_cms",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798013988700,
+      "tag": "0003_oidc",
+      "breakpoints": true
     }
   ]
 }

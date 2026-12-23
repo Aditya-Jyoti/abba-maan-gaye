@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db";
 import { users } from "@/db/schema";
+import { passwordLoginEnabled } from "./oidc";
 import { hashPassword, verifyPassword } from "./password.mjs";
 import { clearFailures, isLimited, recordFailure } from "./rate-limit";
 import { safeNext } from "./redirect.mjs";
@@ -21,6 +22,7 @@ export async function login(_prev: LoginState, form: FormData): Promise<LoginSta
     .toLowerCase();
   const password = String(form.get("password") ?? "");
   const next = safeNext(form.get("next"));
+  if (!passwordLoginEnabled()) return { error: "Sign in with Pocket ID instead." };
   if (!email || !password) return { error: "Enter your email and password.", email };
 
   const ip = (await headers()).get("x-forwarded-for")?.split(",")[0].trim() || "unknown";
