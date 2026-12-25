@@ -75,23 +75,48 @@
   pointer-events: none;
 }
 
-.engine,
-.coach {
+.car {
   position: absolute;
   left: 0;
   top: 0;
-  width: 9.5px;
-  height: 5.5px;
-  border-radius: 1.5px;
-  background: linear-gradient(#5f9e3f 0 28%, #f5d64a 28% 72%, #5f9e3f 72%);
-  box-shadow: 0 0 0 0.8px #3d2c22;
+  width: 13px;
+  height: 6.6px;
   offset-rotate: auto;
   animation: ride linear infinite both;
 }
 
-.engine {
-  border-radius: 1.5px 3px 3px 1.5px;
-  background: linear-gradient(90deg, #c4532f 0 68%, #fffaf0 68% 84%, #c4532f 84%);
+.carBody {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* Smoke: starts at the chimney, then billows back and off to the side (the one without the
+   station names, heading south), growing and fading. */
+.puff {
+  --sway: 0px;
+  position: absolute;
+  left: 7.2px;
+  top: 1.1px;
+  width: 4.4px;
+  height: 4.4px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 42% 36%, #fff 0 38%, #ece8e3 66%, #bdb6ae 100%);
+  animation: puff linear infinite both;
+}
+
+.puff:nth-of-type(even) {
+  --sway: 4px;
+}
+
+@keyframes puff {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.4); }
+  8% { opacity: 1; }
+  35% { opacity: 0.95; transform: translate(-9px, calc(6px + var(--sway) * 0.4)) scale(1.15); }
+  70% { opacity: 0.65; }
+  100% { opacity: 0; transform: translate(-33px, calc(13px + var(--sway))) scale(2.7); }
 }
 
 @keyframes ride {

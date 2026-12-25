@@ -10,20 +10,68 @@ import type { Viewport } from "./hooks";
 import styles from "./Journey.module.css";
 import mapStyles from "./MapScene.module.css";
 
+/** A steam engine from above, facing right. Drawn in a 13x6.6 box, like the coaches. */
+function Engine() {
+  return (
+    <svg viewBox="0 0 13 6.6" className={styles.carBody}>
+      {/* Cowcatcher, running boards, then the boiler with its brass bands. */}
+      <path d="M11 1.2 12.8 3.3 11 5.4Z" fill="#e9b949" stroke="#2e2420" strokeWidth=".5" strokeLinejoin="round" />
+      <rect x=".6" y=".7" width="10.8" height="5.2" rx="1" fill="#a83a22" stroke="#2e2420" strokeWidth=".6" />
+      <rect x="3.6" y="1.5" width="7.6" height="3.6" rx="1.6" fill="#3f4a4d" />
+      <rect x="4" y="1.95" width="6.8" height=".9" rx=".45" fill="#7d8b8e" />
+      <path d="M5.6 1.5V5.1M7.5 1.5V5.1" stroke="#e9b949" strokeWidth=".5" />
+      <circle cx="9.4" cy="3.3" r="1.15" fill="#1f1815" stroke="#e9b949" strokeWidth=".45" />
+      {/* Cab roof. */}
+      <rect x=".3" y=".3" width="3.9" height="6" rx=".9" fill="#d9573a" stroke="#2e2420" strokeWidth=".6" />
+      <rect x="1.1" y="1.5" width="2.2" height="3.6" rx=".5" fill="#ec8060" />
+    </svg>
+  );
+}
+
+function Coach({ last }: { last: boolean }) {
+  return (
+    <svg viewBox="0 0 13 6.6" className={styles.carBody}>
+      <path d="M11.8 3.3H13.6" stroke="#2e2420" strokeWidth=".9" />
+      <rect x=".5" y=".4" width="11.6" height="5.8" rx="1.1" fill="#4c8f3a" stroke="#2e2420" strokeWidth=".6" />
+      {/* Windows down both sides, and a yellow roof with vents. */}
+      <path d="M1.7 1.1H11M1.7 5.5H11" stroke="#e8f6ff" strokeWidth=".55" strokeDasharray="1.2 .7" />
+      <rect x="1.1" y="1.75" width="10.4" height="3.1" rx=".8" fill="#f5d64a" />
+      <rect x="1.5" y="2.05" width="9.6" height=".7" rx=".35" fill="#fdeb94" />
+      <path d="M3.2 3.6H4.6M5.7 3.6H7.1M8.2 3.6H9.6" stroke="#b8922a" strokeWidth=".8" strokeLinecap="round" />
+      {last && <path d="M.6 1.5V2.3M.6 4.3V5.1" stroke="#e23b2e" strokeWidth=".8" strokeLinecap="round" />}
+    </svg>
+  );
+}
+
+const COACHES = 3;
+const PUFFS = 8;
+const PUFF_SECONDS = 3.2;
+
 /** A little engine and coaches following the line. CSS only: nothing runs per frame in JS. */
 function Train({ path, scale, seconds, length }: { path: string; scale: number; seconds: number; length: number }) {
   // Each coach is the same animation started a little later, so the train bends with the track.
   // They are sized with transform because the scale property would scale the path as well.
-  const gap = (seconds * 10.5 * scale) / length;
+  const gap = (seconds * 0.94 * 12.9 * scale) / length;
+  const car = (i: number): CSSProperties => ({
+    offsetPath: `path("${path}")`,
+    transform: `scale(${scale.toFixed(3)})`,
+    animationDuration: `${seconds}s`,
+    animationDelay: `${(0.6 + i * gap).toFixed(2)}s`,
+  });
   return (
     <div className={styles.train} aria-hidden>
-      {[0, 1, 2, 3].map((i) => (
-        <span
-          key={i}
-          className={i ? styles.coach : styles.engine}
-          style={{ offsetPath: `path("${path}")`, transform: `scale(${scale.toFixed(3)})`, animationDuration: `${seconds}s`, animationDelay: `${(0.6 + i * gap).toFixed(2)}s` }}
-        />
+      {Array.from({ length: COACHES }, (_, i) => (
+        <span key={i} className={styles.car} style={car(i + 1)}>
+          <Coach last={i === COACHES - 1} />
+        </span>
       ))}
+      {/* Last, so its smoke drifts over the coaches. */}
+      <span className={styles.car} style={car(0)}>
+        <Engine />
+        {Array.from({ length: PUFFS }, (_, i) => (
+          <span key={i} className={styles.puff} style={{ animationDuration: `${PUFF_SECONDS}s`, animationDelay: `${((-i * PUFF_SECONDS) / PUFFS).toFixed(2)}s` }} />
+        ))}
+      </span>
     </div>
   );
 }
