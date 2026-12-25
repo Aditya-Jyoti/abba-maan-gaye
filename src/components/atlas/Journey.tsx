@@ -10,14 +10,14 @@ import type { Viewport } from "./hooks";
 import styles from "./Journey.module.css";
 import mapStyles from "./MapScene.module.css";
 
-/** Three little coaches following the line. CSS only: nothing runs per frame in JS. */
+/** A little engine and coaches following the line. CSS only: nothing runs per frame in JS. */
 function Train({ path, scale, seconds, length }: { path: string; scale: number; seconds: number; length: number }) {
   // Each coach is the same animation started a little later, so the train bends with the track.
   // They are sized with transform because the scale property would scale the path as well.
   const gap = (seconds * 10.5 * scale) / length;
   return (
     <div className={styles.train} aria-hidden>
-      {[0, 1, 2].map((i) => (
+      {[0, 1, 2, 3].map((i) => (
         <span
           key={i}
           className={i ? styles.coach : styles.engine}
@@ -29,6 +29,8 @@ function Train({ path, scale, seconds, length }: { path: string; scale: number; 
 }
 
 const lengthOf = (pts: Point[]) => pts.slice(1).reduce((n, p, i) => n + Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]), 0);
+
+const TILTS = [-7, 5, 6, -5, -6, 8, 6];
 
 /** The journey on the India map: a thin line with tiny pins. Click it to open the journey. */
 export function JourneyLine({ journey, fit, back }: { journey: Journey; fit: number; back: boolean }) {
@@ -42,8 +44,8 @@ export function JourneyLine({ journey, fit, back }: { journey: Journey; fit: num
   return (
     <div className={styles.line} style={{ animationDelay: back ? "0.1s" : "0.7s" }}>
       <svg viewBox="0 0 700 800" width="700" height="800" className={styles.svg}>
-        <path d={path} className={styles.casing} strokeWidth={(hover ? 5 : 3.6) * u} />
-        <path d={path} className={styles.rail} strokeWidth={(hover ? 2 : 1.4) * u} />
+        <path d={path} className={styles.casing} strokeWidth={(hover ? 7 : 5.4) * u} />
+        <path d={path} className={styles.rail} strokeWidth={(hover ? 3.2 : 2.4) * u} />
         {journey.moments.map((m) => (
           <circle key={m.id} cx={m.at[0]} cy={m.at[1]} r={1.7 * u} className={styles.tinyPin} strokeWidth={0.7 * u} />
         ))}
@@ -62,7 +64,19 @@ export function JourneyLine({ journey, fit, back }: { journey: Journey; fit: num
           onBlur={() => setHover(false)}
         />
       </svg>
-      <Train path={path} scale={0.62 * u} seconds={24} length={lengthOf(journey.route)} />
+      {journey.moments
+        .filter((m) => m.photos.length)
+        .map((m, i) => (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            key={m.id}
+            src={journeyPhotoSrc(journey.slug, m.photos[0].name, "mini")}
+            alt=""
+            className={styles.mini}
+            style={{ left: m.at[0] + (m.side === "left" ? -10 : 10) * u, top: m.at[1], scale: u, rotate: `${TILTS[i % TILTS.length] * 2}deg` }}
+          />
+        ))}
+      <Train path={path} scale={1.05 * u} seconds={24} length={lengthOf(journey.route)} />
       {hover && (
         <div className={mapStyles.tooltip} style={{ left: tip[0], top: tip[1] - 14 }}>
           <span className={mapStyles.tooltipName}>{journey.title}</span>
@@ -77,11 +91,13 @@ export function JourneyLine({ journey, fit, back }: { journey: Journey; fit: num
 const CARD_W = 116;
 const CARD_H = 152;
 const NOTE_W = 156;
-const TILTS = [-5, 4, 3, -4, -3, 5, 4];
 
 type Placed = { moment: JourneyMoment; pin: Point; card: Point };
 
-/** Puts the photos in a column either side of the route, each as level with its pin as fits. */
+/**
+ * Scatters the photos around the route. Wide screens use each moment's hand-picked spot;
+ * phones have less room, so there they go down either side, straying in from the edge.
+ */
 function placeCards(journey: Journey, zoom: Zoom, { width: W, height, mobile, short, fitState: fit }: Viewport) {
   const H = short ? height : Math.max(height, 680); // .frame's min-height
   // Screen px to canvas.
@@ -100,11 +116,20 @@ function placeCards(journey: Journey, zoom: Zoom, { width: W, height, mobile, sh
   const half = (CARD_W * size) / 2;
   // On its side, a phone shows the route left of the journey card (see phoneFrame).
   const middle = short ? (W - 236) / 2 : W / 2;
-  const offset = mobile ? W / 2 - half - 8 : short ? middle - half - 16 : Math.min(W / 2 - half - 28, 300 * fit + half);
-  const notes = !mobile && !short && W / 2 - offset - half - 24 >= NOTE_W * size;
+  const edge = (mobile || short ? middle : W / 2) - half - (mobile ? 8 : 20);
+  const roomForNotes = edge - NOTE_W * size - 16;
+  const notes = !mobile && !short && roomForNotes >= 320 * fit;
 
   const placed: Placed[] = (["left", "right"] as const).flatMap((side) => {
     const ms = bySide(side);
+    const sign = side === "left" ? -1 : 1;
+    if (!mobile && !short) {
+      const most = (notes ? roomForNotes : edge) / fit;
+      return ms.map((moment) => {
+        const [dx, dy] = moment.spot ?? [sign * 320, applyZoom(moment.at, zoom)[1]];
+        return { moment, pin: applyZoom(moment.at, zoom), card: [350 + Math.max(-most, Math.min(most, dx)), dy] as Point };
+      });
+    }
     const pins = ms.map((m) => applyZoom(m.at, zoom));
     const h = CARD_H * size;
     const [lo, hi] = [spans[side][0] + h / 2, spans[side][1] - h / 2];
@@ -112,7 +137,7 @@ function placeCards(journey: Journey, zoom: Zoom, { width: W, height, mobile, sh
     const at = pins.map((p) => Math.max(lo, Math.min(hi, H / 2 + (p[1] - 400) * fit)));
     for (let i = 1; i < at.length; i++) at[i] = Math.max(at[i], at[i - 1] + step);
     for (let i = at.length - 1; i >= 0; i--) at[i] = Math.min(at[i], i === at.length - 1 ? hi : at[i + 1] - step);
-    return ms.map((moment, i) => ({ moment, pin: pins[i], card: [x(middle + (side === "left" ? -offset : offset)), y(at[i])] as Point }));
+    return ms.map((moment, i) => ({ moment, pin: pins[i], card: [x(middle + sign * (edge - (moment.stray ?? 0))), y(at[i])] as Point }));
   });
   placed.sort((a, b) => journey.moments.indexOf(a.moment) - journey.moments.indexOf(b.moment));
   return { placed, scale: size / fit, notes };
@@ -133,16 +158,19 @@ export function JourneyPins({ journey, zoom, viewport, hidden, onOpen }: ViewPro
         {placed.map(({ moment, pin, card }) => (
           <line key={moment.id} x1={pin[0]} y1={pin[1]} x2={card[0]} y2={card[1]} className={styles.string} strokeWidth={1.2 * u} strokeDasharray={`${2 * u} ${3.5 * u}`} />
         ))}
-        <path d={path} className={styles.casing} strokeWidth={9 * u} />
-        <path d={path} className={styles.sleepers} strokeWidth={6 * u} strokeDasharray={`${1.3 * u} ${4.2 * u}`} />
-        <path d={path} className={styles.rail} strokeWidth={1.8 * u} />
+        <path d={path} className={styles.casing} strokeWidth={17 * u} />
+        <path d={path} className={styles.sleepers} strokeWidth={12.5 * u} strokeDasharray={`${2.2 * u} ${5 * u}`} />
+        {/* Two rails: a wide line with its middle painted out, and the sleepers showing through. */}
+        <path d={path} className={styles.rail} strokeWidth={8.5 * u} />
+        <path d={path} className={styles.casing} strokeWidth={5 * u} />
+        <path d={path} className={styles.sleepers} strokeWidth={5 * u} strokeDasharray={`${2.2 * u} ${5 * u}`} />
         {journey.stations.map((s) => {
           const [x, y] = applyZoom(s.at, zoom);
-          return <circle key={s.name} cx={x} cy={y} r={3.6 * u} className={styles.station} strokeWidth={1.6 * u} />;
+          return <circle key={s.name} cx={x} cy={y} r={5.4 * u} className={styles.station} strokeWidth={2.2 * u} />;
         })}
         {journey.moments.map((m) => {
           const [x, y] = applyZoom(m.at, zoom);
-          return <circle key={m.id} cx={x} cy={y} r={2.4 * u} className={styles.tinyPin} strokeWidth={0.9 * u} />;
+          return <circle key={m.id} cx={x} cy={y} r={3 * u} className={styles.tinyPin} strokeWidth={0.9 * u} />;
         })}
       </svg>
 
@@ -172,7 +200,7 @@ export function JourneyPins({ journey, zoom, viewport, hidden, onOpen }: ViewPro
             );
           })}
 
-      <Train path={path} scale={1.15 * u} seconds={26} length={lengthOf(pts)} />
+      <Train path={path} scale={2.1 * u} seconds={26} length={lengthOf(pts)} />
 
       {placed.map(({ moment: m, card }, i) => (
         <div key={m.id} className={styles.spot} style={{ left: card[0], top: card[1], scale }}>
@@ -188,12 +216,12 @@ export function JourneyPins({ journey, zoom, viewport, hidden, onOpen }: ViewPro
               {m.photos.slice(1).map((p, j) => (
                 <span key={p.name} className={styles.behind} style={{ rotate: `${j ? 11 : -10}deg` }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={journeyPhotoSrc(journey.slug, p.name, true)} alt="" />
+                  <img src={journeyPhotoSrc(journey.slug, p.name, "thumb")} alt="" />
                 </span>
               ))}
               <span className={styles.front}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={journeyPhotoSrc(journey.slug, m.photos[0].name, true)} alt="" />
+                <img src={journeyPhotoSrc(journey.slug, m.photos[0].name, "thumb")} alt="" />
                 <span className={styles.name}>{m.title}</span>
                 <span className={styles.meta}>
                   {m.place}, {m.time}

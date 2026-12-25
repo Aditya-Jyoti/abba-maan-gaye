@@ -20,6 +20,10 @@ export type JourneyMoment = {
   photos: JourneyPhoto[];
   /** Which side of the route the photo goes on. */
   side: "left" | "right";
+  /** Where the photo sits on wide screens: canvas px right of the middle, and down from the top. */
+  spot?: Point;
+  /** On phones, how far in from the screen's edge the photo strays, px. */
+  stray?: number;
 };
 
 export type JourneyStation = { name: string; at: Point; side: "left" | "right"; time?: string };
@@ -94,7 +98,7 @@ export const JOURNEYS: Journey[] = [
       { name: "Pune", at: PUNE, side: "right", time: "03:15" },
     ],
     moments: [
-      { id: "tea", title: "Morning tea", place: "Piyala", time: "07:17", note: "Kinda bland, but not bad if you let it sit.", at: PIYALA, photos: [portrait("tea")], side: "left" },
+      { id: "tea", title: "Morning tea", place: "Piyala", time: "07:17", note: "Kinda bland, but not bad if you let it sit.", at: PIYALA, photos: [portrait("tea")], side: "left", spot: [-235, 150], stray: 44 },
       {
         id: "breakfast",
         title: "Breakfast",
@@ -103,21 +107,22 @@ export const JOURNEYS: Journey[] = [
         note: "Omelette, cutlets, peas and sauce, all in one sandwich.",
         at: KHANDIP,
         photos: [portrait("breakfast-1"), { name: "breakfast-2", width: 1000, height: 750 }, portrait("breakfast-3")],
-        side: "right",
+        side: "right", spot: [300, 145], stray: 0,
       },
-      { id: "samosa", title: "Samosa & Coke", place: "Kota", time: "12:20", note: "Old and vile. God save my stomach.", at: KOTA, photos: [portrait("samosa")], side: "left" },
+      { id: "samosa", title: "Samosa & Coke", place: "Kota", time: "12:20", note: "Old and vile. God save my stomach.", at: KOTA, photos: [portrait("samosa")], side: "left", spot: [-395, 262], stray: 2 },
       { id: "second-tea", title: "Second tea", place: "", time: "13:22", note: "very watered down", at: SECOND_TEA, photos: [], side: "right" },
-      { id: "lunch", title: "Lunch", place: "Ratlam", time: "13:50", note: "Really tasty! And there was ice cream.", at: RATLAM, photos: [portrait("lunch")], side: "left" },
-      { id: "snacks", title: "Evening snacks", place: "Jekot", time: "17:00", note: "Kachori: so much dough. Only edible because it's deep fried.", at: JEKOT, photos: [portrait("snacks")], side: "right" },
-      { id: "ordered", title: "Maggi & pav bhaji", place: "Vadodara", time: "18:57", note: "Super bland Maggi, so the bhaji went in with it.", at: VADODARA, photos: [portrait("ordered")], side: "left" },
-      { id: "dinner", title: "Dinner", place: "Sanjan", time: "21:18", note: "Same as lunch, literally. The ice cream was good.", at: SANJAN, photos: [portrait("dinner")], side: "right" },
+      { id: "lunch", title: "Lunch", place: "Ratlam", time: "13:50", note: "Really tasty! And there was ice cream.", at: RATLAM, photos: [portrait("lunch")], side: "left", spot: [-225, 398], stray: 4 },
+      { id: "snacks", title: "Evening snacks", place: "Jekot", time: "17:00", note: "Kachori: so much dough. Only edible because it's deep fried.", at: JEKOT, photos: [portrait("snacks")], side: "right", spot: [415, 380], stray: 8 },
+      { id: "ordered", title: "Maggi & pav bhaji", place: "Vadodara", time: "18:57", note: "Super bland Maggi, so the bhaji went in with it.", at: VADODARA, photos: [portrait("ordered")], side: "left", spot: [-370, 585], stray: 18 },
+      { id: "dinner", title: "Dinner", place: "Sanjan", time: "21:18", note: "Same as lunch, literally. The ice cream was good.", at: SANJAN, photos: [portrait("dinner")], side: "right", spot: [240, 515], stray: 42 },
     ],
   },
 ];
 
 export const findJourney = (slug: string | null) => JOURNEYS.find((j) => j.slug === slug) ?? null;
 
-export const journeyPhotoSrc = (slug: string, name: string, thumb = false) => `/journeys/${slug}/${name}${thumb ? "-thumb" : ""}.webp`;
+export const journeyPhotoSrc = (slug: string, name: string, size?: "thumb" | "mini") =>
+  `/journeys/${slug}/${name}${size ? `-${size}` : ""}.webp`;
 
 /** Smooth path passing through every point (Catmull-Rom). */
 export function smoothPath(pts: Point[]): string {

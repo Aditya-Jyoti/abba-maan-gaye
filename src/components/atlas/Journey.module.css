@@ -50,6 +50,19 @@
   stroke: #fffaf0;
 }
 
+/* Barely-there photos beside the line on the India map. */
+.mini {
+  box-sizing: border-box;
+  position: absolute;
+  width: 11px;
+  height: 12.5px;
+  margin: -6px 0 0 -5.5px;
+  padding: 0.9px 0.9px 2.4px;
+  background: #fffdf7;
+  box-shadow: 0 1.5px 3px rgba(40, 30, 20, 0.45);
+  object-fit: cover;
+}
+
 .station {
   fill: #fffaf0;
   stroke: #c4532f;
@@ -121,12 +134,12 @@
 }
 
 .left > span {
-  right: 9px;
+  right: 14px;
   transform: translateY(-50%);
 }
 
 .right > span {
-  left: 9px;
+  left: 14px;
   transform: translateY(-50%);
 }
 
