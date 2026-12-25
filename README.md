@@ -14,7 +14,7 @@ The original design is in [`design/plan.html`](design/plan.html), a Claude Desig
 
 ```
 src/app/            routes, layout, global styles, fonts and animations
-src/app/(atlas)/    the site: / (India), /states/[stateId], /trips/[tripSlug]/[stopSlug]
+src/app/(atlas)/    the site: / (India), /states/[stateId], /journeys/[slug], /trips/[tripSlug]/[stopSlug]
 src/components/     map views, the timeline transition and the post page
 src/app/login/      editor login page
 src/lib/            map geometry, database queries, date formatting
@@ -23,6 +23,7 @@ src/proxy.ts        sends visitors without a session from edit pages to /login
 src/app/api/health  health check used by Docker (checks the database)
 src/db/             database client and schema
 src/data/           static data (India map geometry from the design, district borders)
+src/lib/journeys.ts train journeys drawn on the map (route, stations, photos in public/journeys/)
 drizzle/            generated SQL migrations
 scripts/            migrate.mjs (run by the `migrate` container), seed.mjs, create-user.mjs,
                     build-districts.py (regenerates src/data/districts.json)

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProp
 import { Loader } from "@/components/map/Loader";
 import { findStop } from "@/lib/atlas";
 import type { AtlasData } from "@/lib/content";
+import { findJourney } from "@/lib/journeys";
 import { parseRoute, type Route } from "@/lib/routes";
 import styles from "./Atlas.module.css";
 import { useReady, useViewport } from "./hooks";
@@ -17,6 +18,8 @@ export type Scene = {
   view: View;
   /** State shown zoomed in (state view, and while leaving it). */
   stateId: string | null;
+  /** Train journey shown zoomed in, in place of a state. */
+  journey: string | null;
   /** The stop the timeline transition is heading to. */
   stop: { tripSlug: string; stopSlug: string } | null;
   /** When switching dates within a trip, the stop being left: the timeline pans from it. */
@@ -54,6 +57,7 @@ const DATE_PAPER_AT = PAN_AT + TRACK_PAN_MS - 150;
 
 function resolve(route: Route, data: AtlasData): Route {
   if (route.kind === "state" && !data.visited.some((v) => v.stateId === route.stateId)) return { kind: "other" };
+  if (route.kind === "journey" && !findJourney(route.slug)) return { kind: "other" };
   // The editor can open stops that aren't published, so aren't on the map.
   if (route.kind === "blog" && !route.edit && !findStop(data, route.tripSlug, route.stopSlug)) return { kind: "other" };
   return route;
@@ -63,6 +67,7 @@ function initialScene(route: Route, data: AtlasData): Scene {
   const base: Scene = {
     view: "india",
     stateId: null,
+    journey: null,
     stop: null,
     fromSlug: null,
     paperDelay: PAPER_AT,
@@ -73,6 +78,8 @@ function initialScene(route: Route, data: AtlasData): Scene {
   switch (route.kind) {
     case "state":
       return { ...base, view: "state", stateId: route.stateId };
+    case "journey":
+      return { ...base, view: "state", journey: route.slug };
     case "blog":
       return { ...base, view: "blog", stateId: findStop(data, route.tripSlug, route.stopSlug)?.trip.stateId ?? null };
     default:
@@ -154,7 +161,7 @@ export function Atlas({ data, sea, children }: { data: AtlasData; sea: ReactNode
       }
       if (from.view === "state") {
         set({ ...CALM, leaving: true });
-        later(STATE_EXIT, () => set({ view: "india", leaving: false, back: true, stateId: null }));
+        later(STATE_EXIT, () => set({ view: "india", leaving: false, back: true, stateId: null, journey: null }));
       } else if (fromPost) {
         setPostOverride(shownPost.current);
         set({ ...CALM, exiting: true, wipe: wipeFrom([0.06, 0.03]) });
@@ -165,12 +172,13 @@ export function Atlas({ data, sea, children }: { data: AtlasData; sea: ReactNode
         });
         later(WIPE + STATE_EXIT, () => set({ view: "india", leaving: false, back: true, stateId: null }));
       } else {
-        set({ ...CALM, view: "india", stateId: null, back: false });
+        set({ ...CALM, view: "india", stateId: null, journey: null, back: false });
       }
       return;
     }
 
-    if (route.kind === "state") {
+    if (route.kind === "state" || route.kind === "journey") {
+      const target = route.kind === "state" ? { stateId: route.stateId, journey: null } : { stateId: null, journey: route.slug };
       if (fromPost) {
         setPostOverride(shownPost.current);
         set({ ...CALM, exiting: true, wipe: wipeFrom([0.06, 0.03]) });
@@ -179,14 +187,15 @@ export function Atlas({ data, sea, children }: { data: AtlasData; sea: ReactNode
           setPostOverride(null);
           set({ ...CALM, view: "india", back: false, phase: 0 });
         });
-        later(WIPE + 100, () => set({ view: "state", stateId: route.stateId }));
+        later(WIPE + 100, () => set({ view: "state", ...target }));
       } else {
-        set({ ...CALM, view: "state", stateId: route.stateId, back: false });
+        set({ ...CALM, view: "state", ...target, back: false });
       }
       return;
     }
 
     // route.kind === "blog"
+    set({ journey: null });
     const target = findStop(data, route.tripSlug, route.stopSlug);
     const stop = { tripSlug: route.tripSlug, stopSlug: route.stopSlug };
     const stateId = target?.trip.stateId ?? null;

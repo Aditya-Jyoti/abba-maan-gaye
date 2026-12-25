@@ -1,0 +1,378 @@
+/* ---- On the India map ---- */
+.line {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  animation: fadeIn 0.6s ease both;
+}
+
+.svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+
+.casing,
+.rail,
+.sleepers,
+.hit {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.casing {
+  stroke: #fffaf0;
+  transition: stroke-width 0.2s;
+}
+
+.rail {
+  stroke: #c4532f;
+  transition: stroke-width 0.2s;
+}
+
+.sleepers {
+  stroke: #8a6a52;
+  stroke-opacity: 0.55;
+  stroke-linecap: butt;
+}
+
+.hit {
+  stroke: transparent;
+  pointer-events: stroke;
+  cursor: pointer;
+  outline: none;
+}
+
+.tinyPin {
+  fill: #3d2c22;
+  stroke: #fffaf0;
+}
+
+.station {
+  fill: #fffaf0;
+  stroke: #c4532f;
+}
+
+/* ---- Train: seen from above, so it looks right whichever way the line turns ---- */
+.train {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.engine,
+.coach {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 9.5px;
+  height: 5.5px;
+  border-radius: 1.5px;
+  background: linear-gradient(#5f9e3f 0 28%, #f5d64a 28% 72%, #5f9e3f 72%);
+  box-shadow: 0 0 0 0.8px #3d2c22;
+  offset-rotate: auto;
+  animation: ride linear infinite both;
+}
+
+.engine {
+  border-radius: 1.5px 3px 3px 1.5px;
+  background: linear-gradient(90deg, #c4532f 0 68%, #fffaf0 68% 84%, #c4532f 84%);
+}
+
+@keyframes ride {
+  0% { offset-distance: 0%; opacity: 0; }
+  3% { opacity: 1; }
+  94% { offset-distance: 100%; opacity: 1; }
+  97%, 100% { offset-distance: 100%; opacity: 0; }
+}
+
+/* ---- Opened journey ---- */
+.string {
+  stroke: #3d2c22;
+  stroke-linecap: round;
+}
+
+.stationName {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  animation: fadeIn 0.5s 0.2s ease both;
+}
+
+.stationName > span {
+  position: absolute;
+  top: 0;
+  padding: 0 5px;
+  border-radius: 6px;
+  background: rgba(255, 253, 247, 0.82);
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 1.35;
+  color: #3d2c22;
+}
+
+.stationName b {
+  color: #c4532f;
+}
+
+.left > span {
+  right: 9px;
+  transform: translateY(-50%);
+}
+
+.right > span {
+  left: 9px;
+  transform: translateY(-50%);
+}
+
+.aside > span {
+  background: none;
+  font-weight: 600;
+  font-size: 11.5px;
+  color: #6e5442;
+  text-shadow: 0 0 3px #fffaf0, 0 0 3px #fffaf0;
+}
+
+/* A zero-size anchor at the card's centre, so scaling keeps it in place. */
+.spot {
+  position: absolute;
+  width: 0;
+  height: 0;
+  z-index: 2;
+}
+
+.spot:hover,
+.spot:focus-within {
+  z-index: 6;
+}
+
+.pop {
+  position: absolute;
+  width: 116px;
+  height: 152px;
+  left: -58px;
+  top: -76px;
+  animation: pop 0.55s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+
+.polaroid {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: #3d2c22;
+  cursor: pointer;
+  rotate: var(--tilt);
+  transition: rotate 0.25s cubic-bezier(0.3, 1.7, 0.5, 1), scale 0.25s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+
+.polaroid:hover,
+.polaroid:focus-visible {
+  rotate: 0deg;
+  scale: 1.1;
+}
+
+.front,
+.behind {
+  position: absolute;
+  inset: 0;
+  padding: 6px 6px 0;
+  background: #fffdf7;
+  box-shadow: 0 10px 18px -8px rgba(40, 30, 20, 0.6);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.behind {
+  transform-origin: 50% 90%;
+}
+
+.front img,
+.behind img {
+  display: block;
+  width: 104px;
+  height: 104px;
+  object-fit: cover;
+}
+
+.name {
+  margin-top: 4px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.meta {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: #8a6a52;
+  white-space: nowrap;
+}
+
+.tape {
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  width: 42px;
+  height: 13px;
+  margin-left: -21px;
+  rotate: -5deg;
+}
+
+.tape0 { background: repeating-linear-gradient(90deg, rgba(234, 140, 110, 0.85) 0 4px, rgba(242, 164, 136, 0.85) 4px 8px); }
+.tape1 { background: repeating-linear-gradient(90deg, rgba(150, 200, 180, 0.9) 0 4px, rgba(176, 216, 198, 0.9) 4px 8px); rotate: 6deg; }
+.tape2 { background: repeating-linear-gradient(90deg, rgba(236, 190, 90, 0.9) 0 4px, rgba(244, 206, 120, 0.9) 4px 8px); }
+
+.note {
+  position: absolute;
+  top: 50%;
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 1.2;
+  color: #fffdf7;
+  text-shadow: 0 0 2px rgba(20, 70, 80, 0.7), 0 1px 5px rgba(20, 70, 80, 0.75);
+  text-wrap: balance;
+}
+
+.noteLeft {
+  right: calc(100% + 16px);
+  text-align: right;
+  transform: translateY(-50%) rotate(-3deg);
+}
+
+.noteRight {
+  left: calc(100% + 16px);
+  transform: translateY(-50%) rotate(3deg);
+}
+
+.ticket {
+  gap: 2px;
+}
+
+.ticketTitle {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 25px;
+  line-height: 1.15;
+}
+
+.ticketMeta {
+  font-size: 14px;
+  line-height: 1.35;
+  color: #6e5442;
+}
+
+/* ---- Full-size photos ---- */
+.dialog {
+  margin: auto;
+  padding: 12px;
+  border: 0;
+  background: none;
+  max-width: 100vw;
+  max-height: 100dvh;
+  color: #3d2c22;
+}
+
+.dialog::backdrop {
+  background: rgba(20, 60, 66, 0.62);
+}
+
+.sheet {
+  position: relative;
+  padding: 12px 12px 0;
+  background: #fffdf7;
+  box-shadow: 0 24px 50px -16px rgba(20, 40, 40, 0.7);
+  animation: pop 0.35s cubic-bezier(0.3, 1.3, 0.5, 1) both;
+}
+
+.photos {
+  display: flex;
+  gap: 10px;
+  max-width: calc(100vw - 48px);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+}
+
+.photos img {
+  flex: none;
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: min(100%, calc(100vw - 48px));
+  max-height: calc(100dvh - 170px);
+  object-fit: contain;
+  scroll-snap-align: center;
+}
+
+/* Room for every photo at once: same height, side by side. */
+@media (min-width: 900px) {
+  .photos {
+    width: min(calc(100vw - 80px), calc((100dvh - 170px) * var(--ratio)));
+    overflow: visible;
+  }
+
+  .photos img {
+    flex: var(--grow) 1 0;
+    min-width: 0;
+    max-height: none;
+  }
+}
+
+.sheetText {
+  padding: 10px 4px 14px;
+}
+
+.sheetText p {
+  margin: 2px 0 0;
+  font-size: 16px;
+}
+
+.sheetTitle {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 22px;
+  line-height: 1.1;
+}
+
+.sheetMeta {
+  margin-left: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #c4532f;
+}
+
+.close {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 50%;
+  background: #c4532f;
+  color: #fffdf7;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pop { from { opacity: 0; scale: 0.4; } to { opacity: 1; scale: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .train { display: none; }
+  .pop, .sheet { animation: none; }
+}

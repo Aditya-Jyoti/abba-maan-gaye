@@ -28,9 +28,11 @@ import {
   stateZoom,
   type Zoom,
 } from "@/lib/map";
-import { homeHref, stateHref } from "@/lib/routes";
+import { findJourney, type JourneyMoment, JOURNEYS, journeyZoom } from "@/lib/journeys";
+import { homeHref, journeyHref, stateHref } from "@/lib/routes";
 import type { Scene } from "./Atlas";
 import type { Viewport } from "./hooks";
+import { JourneyLine, JourneyOverlay, JourneyPhotos, JourneyPins } from "./Journey";
 import styles from "./MapScene.module.css";
 import { slabAnimation } from "./slab";
 
@@ -46,12 +48,18 @@ export function MapScene({ data, scene, viewport, sea }: Props) {
 
   const india = scene.view === "india";
   const zoomedId = scene.view === "state" ? scene.stateId : null;
+  const journeySlug = scene.view === "state" ? scene.journey : null;
+  const journey = findJourney(journeySlug);
+  /** What's lifted out of the map: one state, or every state a train journey crosses. */
+  const zoomKey = zoomedId ?? journey?.slug ?? null;
+  const raised = (id: string) => (journey ? journey.states.includes(id) : id === zoomedId);
+  const [openMoment, setOpenMoment] = useState<JourneyMoment | null>(null);
 
   // The state whose slab has finished flying out. Pins, routes and labels wait for it,
   // so nothing lands on the state while it's still moving.
   const [settledId, setSettledId] = useState<string | null>(null);
-  if (settledId && settledId !== zoomedId) setSettledId(null);
-  const settled = !!zoomedId && settledId === zoomedId;
+  if (settledId && settledId !== zoomKey) setSettledId(null);
+  const settled = !!zoomKey && settledId === zoomKey;
   const decor = useMemo(() => mapDecor(compact), [compact]);
   const visited = useMemo(() => new Map(data.visited.map((v) => [v.stateId, v])), [data.visited]);
   const allDistricts = useMemo(() => Object.values(data.districts).join(""), [data.districts]);
@@ -62,12 +70,18 @@ export function MapScene({ data, scene, viewport, sea }: Props) {
   const others = stateTrips.filter((t) => t !== primary);
   const trips = stateTrips.length;
   const phone = useMemo(() => (compact ? phoneFrame(viewport, trips) : undefined), [compact, viewport, trips]);
-  const zoom = useMemo(() => (zoomedId ? stateZoom(zoomedId, compact, phone) : null), [zoomedId, compact, phone]);
+  const zoom = useMemo(
+    () => {
+      const j = findJourney(journeySlug);
+      return zoomedId ? stateZoom(zoomedId, compact, phone) : j ? journeyZoom(j, phone) : null;
+    },
+    [zoomedId, journeySlug, compact, phone],
+  );
 
   const activeHover = india ? hover : null;
   const hovered = activeHover ? stateById.get(activeHover) : undefined;
   const lift = (id: string) => (id === activeHover ? -LIFT : 0);
-  const sunk = !!zoomedId && !scene.leaving;
+  const sunk = !!zoomKey && !scene.leaving;
   const open = (id: string) => {
     if (india && visited.has(id)) router.push(stateHref(id), { scroll: false });
   };
@@ -77,7 +91,7 @@ export function MapScene({ data, scene, viewport, sea }: Props) {
     transform: sunk ? "translate(0px, 30px) scale(0.92)" : "translate(0px, 0px) scale(1)",
     opacity: sunk ? 0.28 : 1,
   };
-  const fit = zoomedId ? viewport.fitState : viewport.fitIndia;
+  const fit = zoomKey ? viewport.fitState : viewport.fitIndia;
 
   return (
     <div className={styles.frame} data-screen-label="Map">
@@ -113,7 +127,7 @@ export function MapScene({ data, scene, viewport, sea }: Props) {
               <g className={styles.landShadow}>
                 <g transform="translate(0 4)">
                   {map.states.map((s) => {
-                    const dim = !!zoomedId && s.id !== zoomedId;
+                    const dim = !!zoomKey && !raised(s.id);
                     const side = dim ? stateSideDim(s.hue) : stateSide(s.hue);
                     return <path key={s.id} d={s.d} className={styles.side} fill={side} stroke={side} />;
                   })}
@@ -132,7 +146,7 @@ export function MapScene({ data, scene, viewport, sea }: Props) {
                 {map.states.map((s) => {
                   const v = visited.get(s.id);
                   const fill =
-                    s.id === zoomedId && sunk ? SOCKET : zoomedId && s.id !== zoomedId ? stateFillDim(s.hue) : stateFill(s.hue);
+                    raised(s.id) && sunk ? SOCKET : zoomKey && !raised(s.id) ? stateFillDim(s.hue) : stateFill(s.hue);
                   const clickable = india && !!v;
                   return (
                     <path
@@ -221,15 +235,19 @@ export function MapScene({ data, scene, viewport, sea }: Props) {
           </div>
         </div>
 
-        {zoomedId && zoom && (
+        {india &&
+          JOURNEYS.map((j) => <JourneyLine key={j.slug} journey={j} fit={viewport.fitIndia} back={scene.back} />)}
+
+        {zoomKey && zoom && (
           <StateSlab
-            key={zoomedId}
-            stateId={zoomedId}
+            key={zoomKey}
+            id={zoomKey}
+            stateIds={journey ? journey.states : [zoomKey]}
             zoom={zoom}
             leaving={scene.leaving}
-            districts={data.districts[zoomedId] ?? ""}
+            districts={(journey ? journey.states : [zoomKey]).map((id) => data.districts[id] ?? "").join("")}
             settled={settled}
-            onSettled={() => setSettledId(zoomedId)}
+            onSettled={() => setSettledId(zoomKey)}
           />
         )}
 
@@ -271,7 +289,14 @@ export function MapScene({ data, scene, viewport, sea }: Props) {
             phone={phone}
           />
         )}
+
+        {journey && zoom && settled && (
+          <JourneyPins journey={journey} zoom={zoom} viewport={viewport} hidden={scene.leaving || scene.opening} onOpen={setOpenMoment} />
+        )}
       </div>
+
+      {journey && <JourneyOverlay journey={journey} hidden={scene.leaving || scene.opening} />}
+      {journey && openMoment && <JourneyPhotos journey={journey} moment={openMoment} onClose={() => setOpenMoment(null)} />}
 
       <HomeOverlay data={data} visible={india} back={scene.back} onHover={(id) => india && setHover(id)} />
 
@@ -287,6 +312,13 @@ export function MapScene({ data, scene, viewport, sea }: Props) {
 
       <nav className={styles.srOnly} aria-label="States visited">
         <ul>
+          {JOURNEYS.map((j) => (
+            <li key={j.slug}>
+              <Link href={journeyHref(j.slug)} scroll={false}>
+                {j.title} by train, {j.date}
+              </Link>
+            </li>
+          ))}
           {data.visited.map((v) => (
             <li key={v.stateId}>
               <Link href={stateHref(v.stateId)} scroll={false}>
@@ -301,7 +333,9 @@ export function MapScene({ data, scene, viewport, sea }: Props) {
 }
 
 type SlabProps = {
-  stateId: string;
+  id: string;
+  /** The states to lift, usually one. */
+  stateIds: string[];
   zoom: Zoom;
   leaving: boolean;
   /** Borders between the state's districts, drawn once it has landed. */
@@ -313,10 +347,9 @@ type SlabProps = {
 /** How far below the top each layer of the slab's edge sits, in screen px. */
 const SLAB_DEPTH = [6, 4, 2];
 
-/** The zoomed state, lifted out of the map as a thick slab. */
-function StateSlab({ stateId, zoom, leaving, districts, settled, onSettled }: SlabProps) {
-  const st = stateById.get(stateId)!;
-  const side = stateSide(st.hue);
+/** The zoomed state (or the states of a journey), lifted out of the map as a thick slab. */
+function StateSlab({ id, stateIds, zoom, leaving, districts, settled, onSettled }: SlabProps) {
+  const states = stateIds.flatMap((s) => stateById.get(s) ?? []);
   const layer = useRef<HTMLDivElement>(null);
   const onSettledRef = useRef(onSettled);
   useLayoutEffect(() => {
@@ -334,25 +367,26 @@ function StateSlab({ stateId, zoom, leaving, districts, settled, onSettled }: Sl
     return () => anim.cancel();
   }, [zoom, leaving]);
 
-  const clipId = `slab-clip-${stateId}`;
+  const clipId = `slab-clip-${id}`;
   return (
     <div ref={layer} className={styles.slabLayer}>
       <svg viewBox="0 0 700 800" width="700" height="800" className={styles.slab}>
         <g transform={`translate(${zoom.tx.toFixed(2)} ${zoom.ty.toFixed(2)}) scale(${zoom.k.toFixed(4)})`} className={styles.slabGroup}>
           <clipPath id={clipId}>
-            <path d={st.d} />
+            {states.map((st) => (
+              <path key={st.id} d={st.d} />
+            ))}
           </clipPath>
           {SLAB_DEPTH.map((px) => (
-            <path
-              key={px}
-              d={st.d}
-              className={styles.side}
-              fill={side}
-              stroke={side}
-              transform={`translate(0 ${(px / zoom.k).toFixed(3)})`}
-            />
+            <g key={px} transform={`translate(0 ${(px / zoom.k).toFixed(3)})`}>
+              {states.map((st) => (
+                <path key={st.id} d={st.d} className={styles.side} fill={stateSide(st.hue)} stroke={stateSide(st.hue)} />
+              ))}
+            </g>
           ))}
-          <path d={st.d} className={styles.slabTop} fill={stateFill(st.hue)} />
+          {states.map((st) => (
+            <path key={st.id} d={st.d} className={styles.slabTop} fill={stateFill(st.hue)} />
+          ))}
           {districts && settled && !leaving && (
             <path d={districts} className={styles.districts} clipPath={`url(#${clipId})`} />
           )}
